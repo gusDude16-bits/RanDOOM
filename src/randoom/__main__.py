@@ -47,7 +47,7 @@ class Jogo:
         self.LARGURA = SCREEN_WIDTH // self.COLUNAS
         self.paredes = [CAMINHO_PAREDE, CAMINHO_PAREDE_LIMPA]
 
-        self.player = Jogador(1.5, 6.5, 0.0, 100)
+        self.player = Jogador(10.5, 15.5, 0.0, 100)
         self.mapa = Mapa()
         self.entidades = []
         self.raycaster = Raycaster(self.tela, self.COLUNAS, self.paredes)
@@ -147,7 +147,7 @@ class Jogo:
             (0, SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT)
         ) # Chão
 
-        self.raycaster.raycasting(self.player, self.mapa, self.ESCALA, self.debug_ativado)
+        self.raycaster.raycasting(self.player, self.mapa)
 
         self.entidades.sort(key= lambda e: e.sprite.distancia(self.player), reverse=True)
         for entidade in self.entidades:
@@ -174,6 +174,11 @@ class Jogo:
         if pygame.key.get_pressed()[pygame.K_TAB]:
             self.hud.desenharMinimapa(self.player)
 
+            if self.debug_ativado:
+                self.raycaster.desenhar_raios_debug(self.player, self.ESCALA, self.hud.minimapa)
+
+        self.hud.desenharHud(self.relogio, self.debug_ativado, self.player)
+
         pygame.display.flip()
     
     def executar(self) -> None:
@@ -191,7 +196,7 @@ class Jogo:
 def main() -> None:
     RanDOOM = Jogo()
     RanDOOM.executar()
-    
+
 if __name__ == "__main__":
     try:
         main()

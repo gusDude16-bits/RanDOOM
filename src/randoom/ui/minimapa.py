@@ -2,6 +2,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 import pygame
 from ..entities import Inimigo
+from ..config import SCREEN_HEIGHT, SCREEN_WIDTH
 
 if TYPE_CHECKING:
     from ..scenes import Mapa
@@ -18,6 +19,13 @@ class Minimapa:
         self.entidades = entidades
 
     def renderizar(self, tela: pygame.Surface, player: Jogador) -> None:
+        largura = len(self.mapa.DESENHO[0]) * self.ESCALA
+        altura = len(self.mapa.DESENHO) * self.ESCALA
+
+        # Offset que centraliza o minimapa na tela
+        self.ox = (SCREEN_WIDTH - largura) // 2
+        self.oy = (SCREEN_HEIGHT - altura) // 2
+
         superficie = pygame.Surface((tela.get_width(), tela.get_height()), pygame.SRCALPHA)
         for my, linha in enumerate(self.mapa.DESENHO):
             for mx, c in enumerate(linha):
@@ -27,9 +35,9 @@ class Minimapa:
                 else:
                     pygame.draw.rect(superficie, (0, 0, 0, 128), bloco)
         
-        tela.blit(superficie, (0, 0))
-        pygame.draw.circle(tela, "white", (player.x * self.ESCALA, player.y * self.ESCALA), 5)
+        tela.blit(superficie, (self.ox, self.oy))
+        pygame.draw.circle(tela, "white", (player.x * self.ESCALA + self.ox, player.y * self.ESCALA + self.oy), 5)
         
         for entidade in self.entidades:
             if isinstance(entidade, Inimigo):
-                pygame.draw.circle(tela, "red", (entidade.x * self.ESCALA, entidade.y * self.ESCALA), 5)
+                pygame.draw.circle(tela, "red", (entidade.x * self.ESCALA + self.ox, entidade.y * self.ESCALA + self.oy), 5)

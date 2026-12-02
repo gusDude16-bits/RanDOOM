@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from ..entities import Jogador, Sprite
     from .mapa import Mapa
     from pathlib import Path
+    from ..ui import Minimapa
 
 class Raycaster:
     """
@@ -23,6 +24,7 @@ class Raycaster:
         self.altura_tela = SCREEN_HEIGHT
         self.largura_coluna = self.largura_tela // self.colunas
         self.zBuffer = [0] * self.colunas
+        self.pontos_impacto: list[tuple[float, float]] = []
         
         self.texturas_paredes: list[pygame.Surface] = []
         
@@ -34,7 +36,7 @@ class Raycaster:
         
         self.textura_da_celula: dict[tuple[int, int], int] = {}
 
-    def raycasting(self, player: Jogador, mapa: Mapa, escala: int, debug_ativado: bool) -> None:
+    def raycasting(self, player: Jogador, mapa: Mapa) -> None:
         """
             Envia raios por todo o campo de visão do jogador e renderiza as paredes do mapa
             conforme a distância percorrida pelo raio.
@@ -45,7 +47,8 @@ class Raycaster:
                 escala (int) : A escala para desenhar os raios no minimapa
                 debug_ativado (bool) : Se ativo, mostra os raios desenhados no minimapa
         """
-        
+        self.pontos_impacto.clear()
+
         for i in range(self.colunas):
             angulo_raio = player.angulo - player.FOV / 2 + player.FOV * i / self.colunas
             distancia_real, lado, celula = mapa.raio(angulo_raio, player.x, player.y)
@@ -59,6 +62,8 @@ class Raycaster:
             # Ponto onde o raio bateu
             px = player.x + distancia_real * math.cos(angulo_raio)
             py = player.y + distancia_real * math.sin(angulo_raio)
+
+            self.pontos_impacto.append((px, py))
 
             if lado == 0:
                 luz *= 0.7
@@ -87,15 +92,15 @@ class Raycaster:
             
             self.tela.blit(fatia, (i * self.largura_coluna, y_top))
             
-            # Ponto (x,y) onde o raio bateu:
-            if debug_ativado is True:
-                if pygame.key.get_pressed()[pygame.K_TAB] == 1:
-                    pygame.draw.line(
-                        self.tela,
-                        "yellow",
-                        (player.x * escala, player.y * escala),
-                        (px * escala, py * escala)
-                    )
+    def desenhar_raios_debug(self, player: Jogador, escala: int, minimapa: Minimapa) -> None:    
+        for px, py in self.pontos_impacto:
+            pygame.draw.line(
+                self.tela,
+                "yellow",
+                (player.x * escala + minimapa.ox, player.y * escala + minimapa.oy),
+                (px * escala + minimapa.ox, py * escala + minimapa.oy)
+            )
+
 
     def desenhar_sprite(self, sprite: Sprite, player: Jogador) -> None:
         """

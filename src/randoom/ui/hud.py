@@ -14,6 +14,8 @@ class Hud:
     """
     
     def __init__(self, surface: pygame.Surface, escala: int, mapa: Mapa, entidades: list):
+        pygame.font.init()
+        self.fonte = pygame.font.SysFont("Palatino Linotype", 30)
         self.tela = surface
         self.mapa = mapa
         self.ESCALA = escala
@@ -29,3 +31,17 @@ class Hud:
         indicador.fill("red")
         
         self.tela.blit(indicador, (0,0))
+
+    def desenharHud(self, fps: pygame.time.Clock, debug_ativado: bool, player: Jogador) -> None:
+        if debug_ativado:
+            superficie_fps = self.fonte.render(f"FPS: {fps.get_fps():.2f}", False, "#3cff00")
+            self.tela.blit(superficie_fps, (10, 10))
+
+            superficie_x = self.fonte.render(f"X: {player.x:.2f}", False, "#ff0000")
+            self.tela.blit(superficie_x, (10, 40))
+
+            superficie_y = self.fonte.render(f"Y: {player.y:.2f}", False, "#fffb00")
+            self.tela.blit(superficie_y, (10, 70))
+
+            superficie_ang = self.fonte.render(f"θ: {player.angulo:.2f}", False, "#ffffff")
+            self.tela.blit(superficie_ang, (10, 100))
