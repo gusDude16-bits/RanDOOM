@@ -16,6 +16,7 @@ class Hud:
     def __init__(self, surface: pygame.Surface, escala: int, mapa: Mapa, entidades: list):
         pygame.font.init()
         self.fonte = pygame.font.SysFont("Palatino Linotype", 30)
+        self.fonte_gameover = pygame.font.SysFont("Palatino Linotype", 150)
         self.tela = surface
         self.mapa = mapa
         self.ESCALA = escala
@@ -49,3 +50,14 @@ class Hud:
 
             superficie_ang = self.fonte.render(f"θ: {player.angulo:.2f}", False, "#ffffff")
             self.tela.blit(superficie_ang, (10, 100))
+
+    def gameOver(self, score):
+        superficie_gameover = self.fonte_gameover.render(f"GAME OVER", False, "#ffffff")
+        rect_gameover = superficie_gameover.get_rect()
+        rect_gameover.midbottom = (SCREEN_WIDTH // 2, SCREEN_HEIGHT//2 - 50)
+        self.tela.blit(superficie_gameover, rect_gameover)
+
+        superficie_score = self.fonte_gameover.render(f"SCORE: {score}", False, "#ffffff")
+        rect_score = superficie_score.get_rect()
+        rect_score.midtop = (SCREEN_WIDTH // 2, rect_gameover.bottom + 20)
+        self.tela.blit(superficie_score, rect_score)
