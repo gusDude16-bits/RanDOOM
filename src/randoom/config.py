@@ -7,11 +7,12 @@ from pathlib import Path
 import math
 
 class Estado(Enum):
+    MENU = auto()
     JOGANDO = auto()
     GAMEOVER = auto()
 
-SCREEN_WIDTH: int = 1280 
-SCREEN_HEIGHT: int = 720
+SCREEN_WIDTH: int = 1920
+SCREEN_HEIGHT: int = 1080
 FPS: int = 20
 TITLE: str = "RanDOOM"
 DEFAULT_FOV: float = math.pi / 3
