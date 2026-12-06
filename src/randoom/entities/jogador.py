@@ -15,6 +15,7 @@ class Jogador (Entity):
         self.FOV = FOV
         self.velocidade = DEFAULT_SPEED
         self.hp = hp
+        self.hp_max = hp
         
         self.fase_movimento = 0.0   # Em que fase da função seno que descreve o balanço da visão do jogador está
         self.amplitude_balanco = 0.0

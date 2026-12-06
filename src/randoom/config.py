@@ -29,5 +29,7 @@ SPRITES_ARMA: list[Path] = [
     Path(__file__).parent / "assets" / "pistola (5).png",
     Path(__file__).parent / "assets" / "pistola (6).png",
 ]
+
+SPRITE_MEDKIT: Path = Path(__file__).parent / "assets" / "medkit.png"
 ALTURA_ARMA = 300
 LARGURA_ARMA = 400

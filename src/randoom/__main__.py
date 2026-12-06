@@ -12,7 +12,7 @@ from .config import (
     CAMINHO_INIMIGO,
     SPRITES_ARMA
 )
-from .entities import Jogador, Inimigo, Spawner
+from .entities import Jogador, Inimigo, Medkit, Spawner
 from .scenes import Mapa, Raycaster
 from .ui import Hud, Arma
 
@@ -135,7 +135,8 @@ class Jogo:
         frente = teclas[pygame.K_UP] - teclas[pygame.K_DOWN]
         correndo = teclas[pygame.K_LCTRL] or teclas[pygame.K_RCTRL]
 
-        self.spawner.atualizar(tempo_atual, self.player, self.mapa, self.entidades)
+        self.spawner.atualizar_inimigos(tempo_atual, self.player, self.mapa, self.entidades)
+        self.spawner.atualizar_medkits(tempo_atual, self.player, self.mapa, self.entidades)
 
         self.player.movimentar(self.mapa, frente, giro, correndo)
 
@@ -157,9 +158,11 @@ class Jogo:
                     if self.player.isDead():
                         self.morto = True
 
+            if isinstance(entidade, Medkit):
+                entidade.curar(self.player)
+
         if self.morto:
             self.iniciaGameOver(tempo_atual)
-                        
 
         if self.armas[0].atirando:
             no_alcance = [
@@ -171,15 +174,16 @@ class Jogo:
             if no_alcance:
                 alvo = min(no_alcance, key = lambda e: e.sprite.distancia(self.player))
                 alvo.hp -= self.armas[0].dano
-            
-        # self.entidades[:] = [e for e in self.entidades if not e.isDead()] código antigo que adicionava a uma nova lista os inimigos vivos
 
         novas = []
         for e in self.entidades:
-            if not e.isDead(): 
-                novas.append(e) 
-            else:
-                self.score += e.score #Se, da lista, n for removido um inimigo, da merda, vê dps
+            if isinstance(e, Inimigo):
+                if not e.isDead(): 
+                    novas.append(e) 
+                else:
+                    self.score += e.score # Se, da lista, n for removido um inimigo, da merda, vê dps
+            elif isinstance(e, Medkit) and not e.coletado:
+                novas.append(e)
 
         self.entidades.clear()
         self.entidades.extend(novas)
@@ -200,6 +204,9 @@ class Jogo:
             if isinstance(entidade, Inimigo):
                 if not entidade.isDead():
                     self.raycaster.desenhar_sprite(entidade.sprite, self.player)
+
+            if isinstance(entidade, Medkit) and not entidade.coletado:
+                self.raycaster.desenhar_sprite(entidade.sprite, self.player, escala=0.3, no_chao=True)
 
         self.armas[0].animacao_tiro(self.tela, tempo_atual, self.player)
         
@@ -229,7 +236,6 @@ class Jogo:
         self.hud.desenharHud(self.relogio, self.debug_ativado, self.player)
         
 
-            
     def renderizar(self):
         """
             Renderiza o jogo com base no estado atual.

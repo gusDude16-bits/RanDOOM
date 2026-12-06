@@ -4,6 +4,7 @@ import math
 import random
 
 from .inimigo import Inimigo
+from .medkit import Medkit
 from ..config import CAMINHO_INIMIGO
 
 if TYPE_CHECKING:
@@ -18,12 +19,17 @@ class Spawner:
 
     def __init__(self, tempo_inicial: int) -> None:
         self.inicio = tempo_inicial
-        self.ultimo_spawn = tempo_inicial
+        self.ultimo_spawn_i = self.ultimo_spawn_m = tempo_inicial
 
         # Controle de quantidade de inimigos
-        self.minimo = 2
-        self.maximo_inicial = 5
-        self.maximo_final = 20
+        self.minimo_i = 2
+        self.maximo_inicial_i = 5
+        self.maximo_final_i = 20
+
+        # Controle de quantidade de medkits
+        self.minimo_m = 1
+        self.maximo_inicial_m = 3
+        self.maximo_final_m = 8
 
         # Intervalo entre spawns (ms)
         self.intervalo_inicial = 4000
@@ -77,17 +83,17 @@ class Spawner:
 
         return None
 
-    def atualizar(self, tempo_atual: int, player: Jogador, mapa: Mapa, entidades: list) -> None:
+    def atualizar_inimigos(self, tempo_atual: int, player: Jogador, mapa: Mapa, entidades: list) -> None:
         vivos = sum(1 for e in entidades if isinstance(e, Inimigo))
         dificuldade_atual = self.dificuldade(tempo_atual)
 
-        maximo = math.ceil(self.maximo_inicial + dificuldade_atual * (self.maximo_final - self.maximo_inicial))
+        maximo = math.ceil(self.maximo_inicial_i + dificuldade_atual * (self.maximo_final_i - self.maximo_inicial_i))
         intervalo = self.intervalo_inicial + dificuldade_atual * (self.intervalo_final - self.intervalo_inicial)
 
         if vivos >= maximo:
             return
 
-        if vivos >= self.minimo and tempo_atual - self.ultimo_spawn < intervalo:
+        if vivos >= self.minimo_i and tempo_atual - self.ultimo_spawn_i < intervalo:
             return
 
         pos = self.posicao_valida(mapa, player)
@@ -102,4 +108,30 @@ class Spawner:
 
         entidades.append(Inimigo(x, y, 0.0, hp, dano, CAMINHO_INIMIGO, 0.3))
 
-        self.ultimo_spawn = tempo_atual  
+        self.ultimo_spawn_i = tempo_atual  
+
+    def atualizar_medkits(self, tempo_atual: int, player: Jogador, mapa: Mapa, entidades: list) -> None:
+        ativos = sum(1 for e in entidades if isinstance(e, Medkit))
+        dificuldade_atual = self.dificuldade(tempo_atual)
+
+        maximo = math.ceil(self.maximo_inicial_m + dificuldade_atual * (self.maximo_final_m - self.maximo_inicial_m))
+        intervalo = self.intervalo_inicial + dificuldade_atual * (self.intervalo_final - self.intervalo_inicial)
+
+        if ativos >= maximo:
+            return
+
+        if ativos >= self.minimo_m and tempo_atual - self.ultimo_spawn_m < intervalo:
+            return
+
+        pos = self.posicao_valida(mapa, player)
+
+        if pos is None:
+            return
+
+        x, y = pos
+
+        cura = int(10 + 5 * dificuldade_atual)
+
+        entidades.append(Medkit(x, y, 0.0, cura))
+
+        self.ultimo_spawn_m = tempo_atual

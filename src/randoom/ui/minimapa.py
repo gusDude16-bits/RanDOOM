@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 import pygame
-from ..entities import Inimigo
+from ..entities import Inimigo, Medkit
 from ..config import SCREEN_HEIGHT, SCREEN_WIDTH
 
 if TYPE_CHECKING:
@@ -41,3 +41,5 @@ class Minimapa:
         for entidade in self.entidades:
             if isinstance(entidade, Inimigo):
                 pygame.draw.circle(tela, "red", (entidade.x * self.ESCALA + self.ox, entidade.y * self.ESCALA + self.oy), 5)
+            if isinstance(entidade, Medkit):
+                pygame.draw.circle(tela, "lime", (entidade.x * self.ESCALA + self.ox, entidade.y * self.ESCALA + self.oy), 5)

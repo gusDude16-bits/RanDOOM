@@ -102,7 +102,7 @@ class Raycaster:
             )
 
 
-    def desenhar_sprite(self, sprite: Sprite, player: Jogador) -> None:
+    def desenhar_sprite(self, sprite: Sprite, player: Jogador, escala: float = 1.0, no_chao: bool = False) -> None:
         """
             Desenha os sprites presentes na tela conforme as distâncias do jogador ao
             sprite e do jogador a parede guardadas no zBuffer do Raycaster.
@@ -120,8 +120,10 @@ class Raycaster:
         distancia_real = math.sqrt(sprite.distancia(player))
         distancia_raio_sprite = abs(distancia_real * math.cos(angulo_relativo))
 
+        altura_parede = self.altura_tela / distancia_raio_sprite
+
         # Dimensões do sprite
-        altura_sprite = min(self.altura_tela, self.altura_tela / distancia_raio_sprite)
+        altura_sprite = min(self.altura_tela, self.altura_tela / distancia_raio_sprite) * escala
         proporcao = sprite.imagem.get_width() / sprite.imagem.get_height()
         largura_sprite = altura_sprite * proporcao
 
@@ -131,7 +133,10 @@ class Raycaster:
         esquerda = centro_px - largura_sprite / 2
         direita = centro_px + largura_sprite / 2
 
-        y_top = self.altura_tela / 2 - altura_sprite / 2
+        if no_chao:
+            y_top = self.altura_tela / 2 + altura_parede / 2 - altura_sprite
+        else:
+            y_top = self.altura_tela / 2 - altura_sprite / 2
 
         imagem = pygame.transform.scale(sprite.imagem, (int(largura_sprite), int(altura_sprite)))
         for i in range(int(max(esquerda / self.largura_coluna, 0)), int(min(direita / self.largura_coluna, self.colunas))):
