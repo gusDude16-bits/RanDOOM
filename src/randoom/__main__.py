@@ -42,6 +42,9 @@ class Jogo:
         self.duracao_shake = 300 # ms
         self.intensidade_shake = 8 # px
 
+        # Score do jogo
+        self.score = 0
+
         self.ESCALA = SCREEN_WIDTH // 75
         self.COLUNAS = SCREEN_WIDTH // 5
         self.LARGURA = SCREEN_WIDTH // self.COLUNAS
@@ -134,8 +137,18 @@ class Jogo:
                 alvo = min(no_alcance, key = lambda e: e.sprite.distancia(self.player))
                 alvo.hp -= self.armas[0].dano
             
-        self.entidades[:] = [e for e in self.entidades if not e.isDead()]
-    
+        # self.entidades[:] = [e for e in self.entidades if not e.isDead()] código antigo que adicionava a uma nova lista os inimigos vivos
+
+        novas = []
+        for e in self.entidades:
+            if not e.isDead(): 
+                novas.append(e) 
+            else:
+                self.score += e.score #Se, da lista, n for removido um inimigo, da merda, vê dps
+
+        self.entidades.clear()
+        self.entidades.extend(novas)
+            
     def renderizar(self):
         """
             Renderiza o jogo com base no estado atual.
@@ -182,6 +195,7 @@ class Jogo:
             if self.debug_ativado:
                 self.raycaster.desenhar_raios_debug(self.player, self.ESCALA, self.hud.minimapa)
 
+        self.hud.indicarScore(self.score)
         self.hud.desenharHud(self.relogio, self.debug_ativado, self.player)
 
         pygame.display.flip()

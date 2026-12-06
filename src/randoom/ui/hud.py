@@ -22,6 +22,10 @@ class Hud:
         self.exibir_minimapa = True
         self.minimapa = Minimapa(mapa, escala, entidades)
 
+    def indicarScore(self, score):
+        superficie_score = self.fonte.render(f"SCORE: {score}", False, "#ffffff")
+        self.tela.blit(superficie_score, (SCREEN_WIDTH-150, 10))
+
     def desenharMinimapa(self, player: Jogador) -> None:
         self.minimapa.renderizar(self.tela, player)
         

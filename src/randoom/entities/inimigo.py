@@ -22,6 +22,7 @@ class Inimigo (Entity):
         self.velocidade = velocidade
         self.sprite = Sprite(x, y, angulo, imagem)
         self.raio = raio
+        self.score = 50
 
     def isDead(self) -> bool:
         return self.hp <= 0
