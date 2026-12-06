@@ -1,6 +1,7 @@
 import pygame
 import random
 from .config import (
+    Estado,
     SCREEN_WIDTH, 
     SCREEN_HEIGHT, 
     FPS, 
@@ -27,6 +28,7 @@ class Jogo:
         pygame.display.set_caption(TITLE)
         self.tela = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
         self.relogio = pygame.time.Clock()
+        self.estado = Estado.JOGANDO
         self.rodando: bool = True
         self.debug_ativado: bool = False
 
@@ -45,6 +47,10 @@ class Jogo:
         # Score do jogo
         self.score = 0
 
+        #fundo da tela de game over
+        self.morto = False
+        self.gameOver_background = None
+
         self.ESCALA = SCREEN_WIDTH // 75
         self.COLUNAS = SCREEN_WIDTH // 5
         self.LARGURA = SCREEN_WIDTH // self.COLUNAS
@@ -61,6 +67,32 @@ class Jogo:
         self.background = pygame.transform.scale(fundo, (SCREEN_WIDTH, SCREEN_HEIGHT))
 
         self.armas.append(Arma(20, 2, SPRITES_ARMA))
+
+    def iniciaJogo(self):
+        self.debug_ativado = False
+        self.score = 0
+        self.morto = False
+        self.gameOver_background = None
+        self.player = Jogador(10.5, 15.5, 0.0, 100)
+        self.mapa = Mapa()
+        self.entidades.clear()
+        self.raycaster = Raycaster(self.tela, self.COLUNAS, self.paredes)
+        self.hud = Hud(self.tela, self.ESCALA, self.mapa, self.entidades)
+        self.armas.clear()
+        self.armas.append(Arma(20, 2, SPRITES_ARMA))
+        self.estado = Estado.JOGANDO
+
+
+    def iniciaGameOver(self, tempo_atual):
+        self.renderizaMundo(tempo_atual)
+        self.gameOver_background = self.tela.copy()
+
+        escurecer = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
+        escurecer.set_alpha(200)
+        escurecer.fill("black")
+        self.gameOver_background.blit(escurecer, (0,0))
+
+        self.estado = Estado.GAMEOVER
             
     def checar_eventos(self) -> None:
         """
@@ -71,6 +103,7 @@ class Jogo:
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 self.rodando = False
+
             elif evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_ESCAPE:
                     self.rodando = False
@@ -79,9 +112,17 @@ class Jogo:
                         self.debug_ativado = True
                     else:
                         self.debug_ativado = False
+                        
+            elif evento.type == pygame.MOUSEBUTTONDOWN:
+                if self.estado == Estado.GAMEOVER:
+                    if self.hud.botao_reiniciar.foi_clicado(evento):
+                        self.iniciaJogo()
+                    if self.hud.botao_sair.foi_clicado(evento):
+                        self.rodando = False
             
             # if self.player.isDead():
             #     self.rodando = False
+
     
     def atualizar(self) -> None:
         """
@@ -125,6 +166,12 @@ class Jogo:
                     self.ultimo_dano = tempo_atual
                     self.player.hp -= entidade.dano
                     self.ultimo_flash = tempo_atual
+                    if self.player.isDead():
+                        self.morto = True
+
+        if self.morto:
+            self.iniciaGameOver(tempo_atual)
+                        
 
         if self.armas[0].atirando:
             no_alcance = [
@@ -148,17 +195,10 @@ class Jogo:
 
         self.entidades.clear()
         self.entidades.extend(novas)
-            
-    def renderizar(self):
-        """
-            Renderiza o jogo com base no estado atual.
-        """
-        
-        tempo_atual = pygame.time.get_ticks()
-        # self.tela.blit(self.background, (0,0))
 
+    def renderizaMundo(self, tempo_atual):
         self.tela.fill("#09005e") # Teto
-        
+                
         pygame.draw.rect(
             self.tela, 
             "#464646", 
@@ -174,9 +214,11 @@ class Jogo:
                     self.raycaster.desenhar_sprite(entidade.sprite, self.player)
 
         self.armas[0].animacao_tiro(self.tela, tempo_atual, self.player)
-
-        tempo_decorrido = tempo_atual - self.ultimo_flash
         
+
+    def renderizaHud(self, tempo_atual):
+        tempo_decorrido = tempo_atual - self.ultimo_flash
+                
         if tempo_decorrido < self.duracao_flash:
             self.hud.indicarDano()
         
@@ -197,9 +239,20 @@ class Jogo:
 
         self.hud.indicarScore(self.score)
         self.hud.desenharHud(self.relogio, self.debug_ativado, self.player)
+        
 
+            
+    def renderizar(self):
+        """
+            Renderiza o jogo com base no estado atual.
+        """
+        tempo_atual = pygame.time.get_ticks()
+
+        self.renderizaMundo(tempo_atual)
+        self.renderizaHud(tempo_atual)
         pygame.display.flip()
-    
+
+
     def executar(self) -> None:
         """
             Loop principal do jogo
@@ -207,8 +260,13 @@ class Jogo:
                            
         while self.rodando:
             self.checar_eventos()
-            self.atualizar()
-            self.renderizar()
+            if self.estado ==  Estado.JOGANDO:
+                self.atualizar()
+                self.renderizar()
+            elif self.estado == Estado.GAMEOVER:
+                self.tela.blit(self.gameOver_background, (0, 0))
+                self.hud.gameOver(self.score)
+                pygame.display.flip()
             self.relogio.tick(FPS)
         pygame.quit()
     

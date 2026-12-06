@@ -2,6 +2,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from ..config import SCREEN_HEIGHT, SCREEN_WIDTH
 from .minimapa import Minimapa
+from .botao import Botao
 import pygame
 
 if TYPE_CHECKING:
@@ -15,16 +16,54 @@ class Hud:
     
     def __init__(self, surface: pygame.Surface, escala: int, mapa: Mapa, entidades: list):
         pygame.font.init()
-        self.fonte = pygame.font.SysFont("Palatino Linotype", 30)
+
+        # Fontes
+        self.fonte = pygame.font.SysFont("Palatino Linotype", max(16, int(SCREEN_HEIGHT * 0.05)))
+        self.fonte_gameover = pygame.font.SysFont("Palatino Linotype", int(SCREEN_HEIGHT * 0.16))
+        self.fonte_score_gameover = pygame.font.SysFont("Palatino Linotype", int(SCREEN_HEIGHT * 0.12))
+        self.fonte_botao = pygame.font.SysFont("Palatino Linotype", int(SCREEN_HEIGHT * 0.09))
+        
+        self.posicao_gameOver = int(SCREEN_HEIGHT * 0.3)
+        self.espaco_entre = int(SCREEN_HEIGHT * 0.06)
+
         self.tela = surface
         self.mapa = mapa
         self.ESCALA = escala
         self.exibir_minimapa = True
         self.minimapa = Minimapa(mapa, escala, entidades)
 
+        y_apos_score = (
+            self.posicao_gameOver 
+            + self.fonte_score_gameover.get_height() 
+            + (self.espaco_entre * 2)
+        )
+        altura_botao = self.fonte_botao.get_height()
+
+        self.botao_reiniciar = Botao(
+            texto="REINICIAR",
+            centro=(
+                SCREEN_WIDTH // 2, 
+                y_apos_score + (altura_botao // 2)
+            ),
+            fonte=self.fonte_botao, 
+            largura=int(SCREEN_WIDTH * 0.3), 
+            altura=int(altura_botao * 1.2)
+        )
+        self.botao_sair = Botao(
+            texto="SAIR", 
+            centro=(
+                SCREEN_WIDTH//2, 
+                y_apos_score + altura_botao + self.espaco_entre + (altura_botao // 2)
+            ), 
+            fonte=self.fonte_botao, 
+            largura=int(SCREEN_WIDTH * 0.3), 
+            altura=int(altura_botao * 1.2)
+        )
+
     def indicarScore(self, score):
         superficie_score = self.fonte.render(f"SCORE: {score}", False, "#ffffff")
-        self.tela.blit(superficie_score, (SCREEN_WIDTH-150, 10))
+        rect_score = superficie_score.get_rect(topright=(SCREEN_WIDTH - int(SCREEN_WIDTH * 0.015), int(SCREEN_HEIGHT * 0.015)))
+        self.tela.blit(superficie_score, rect_score)
 
     def desenharMinimapa(self, player: Jogador) -> None:
         self.minimapa.renderizar(self.tela, player)
@@ -37,15 +76,37 @@ class Hud:
         self.tela.blit(indicador, (0,0))
 
     def desenharHud(self, fps: pygame.time.Clock, debug_ativado: bool, player: Jogador) -> None:
+        margem_x = int(SCREEN_WIDTH * 0.01)
+        linha_altura = self.fonte.get_height() + 2
+        
         if debug_ativado:
             superficie_fps = self.fonte.render(f"FPS: {fps.get_fps():.2f}", False, "#3cff00")
-            self.tela.blit(superficie_fps, (10, 10))
+            self.tela.blit(superficie_fps, (margem_x, 10))
 
             superficie_x = self.fonte.render(f"X: {player.x:.2f}", False, "#ff0000")
-            self.tela.blit(superficie_x, (10, 40))
+            self.tela.blit(superficie_x, (margem_x, 10 + linha_altura))
 
             superficie_y = self.fonte.render(f"Y: {player.y:.2f}", False, "#fffb00")
-            self.tela.blit(superficie_y, (10, 70))
+            self.tela.blit(superficie_y, (margem_x, 10 + linha_altura * 2))
 
             superficie_ang = self.fonte.render(f"θ: {player.angulo:.2f}", False, "#ffffff")
-            self.tela.blit(superficie_ang, (10, 100))
+            self.tela.blit(superficie_ang, (margem_x, 10 + linha_altura * 3))
+
+    def gameOver(self, score):
+        # GAME OVER
+        superficie_gameover = self.fonte_gameover.render(f"GAME OVER", False, "#ffffff")
+        rect_gameover = superficie_gameover.get_rect()
+        rect_gameover.midbottom = (SCREEN_WIDTH // 2, self.posicao_gameOver)
+        self.tela.blit(superficie_gameover, rect_gameover)
+
+        # SCORE
+        superficie_score = self.fonte_score_gameover.render(f"SCORE: {score}", False, "#ffffff")
+        rect_score = superficie_score.get_rect()
+        rect_score.midtop = (SCREEN_WIDTH // 2, rect_gameover.bottom + 20)
+        self.tela.blit(superficie_score, rect_score)
+
+        # BOTAO REINICIAR
+        self.botao_reiniciar.desenhar(tela=self.tela, posicao_mouse=pygame.mouse.get_pos())
+
+        # BOTAO SAIR
+        self.botao_sair.desenhar(tela=self.tela, posicao_mouse=pygame.mouse.get_pos())

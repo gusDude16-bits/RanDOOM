@@ -2,8 +2,13 @@
     Configurações globais e constantes do jogo.
 """
 
+from enum import Enum, auto
 from pathlib import Path
 import math
+
+class Estado(Enum):
+    JOGANDO = auto()
+    GAMEOVER = auto()
 
 SCREEN_WIDTH: int = 1920 
 SCREEN_HEIGHT: int = 1080
