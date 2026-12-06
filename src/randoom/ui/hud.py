@@ -19,10 +19,17 @@ class Hud:
 
         # Fontes
         self.fonte = pygame.font.SysFont("Palatino Linotype", max(16, int(SCREEN_HEIGHT * 0.05)))
+        self.fonte_titulo = pygame.font.SysFont("Palatino Linotype", int(SCREEN_HEIGHT * 0.2) )
         self.fonte_gameover = pygame.font.SysFont("Palatino Linotype", int(SCREEN_HEIGHT * 0.16))
         self.fonte_score_gameover = pygame.font.SysFont("Palatino Linotype", int(SCREEN_HEIGHT * 0.12))
         self.fonte_botao = pygame.font.SysFont("Palatino Linotype", int(SCREEN_HEIGHT * 0.09))
-        
+
+        # Fundo do Menu
+        self.fundo_escuro = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
+        self.fundo_escuro.set_alpha(255)
+        self.fundo_escuro.fill("black")
+
+        self.posicao_titulo = int(SCREEN_HEIGHT * 0.2)
         self.posicao_gameOver = int(SCREEN_HEIGHT * 0.3)
         self.espaco_entre = int(SCREEN_HEIGHT * 0.06)
 
@@ -39,6 +46,19 @@ class Hud:
         )
         altura_botao = self.fonte_botao.get_height()
 
+        self.botao_iniciar = Botao(
+            texto="INICIAR",
+            centro=(
+                SCREEN_WIDTH // 2,
+                self.posicao_titulo 
+                + self.fonte_titulo.get_height()
+                + (self.espaco_entre * 2)
+            ),
+            fonte=self.fonte_botao,
+            largura=int(SCREEN_WIDTH * 0.3), 
+            altura=int(altura_botao * 1.2)
+        )
+
         self.botao_reiniciar = Botao(
             texto="REINICIAR",
             centro=(
@@ -49,6 +69,7 @@ class Hud:
             largura=int(SCREEN_WIDTH * 0.3), 
             altura=int(altura_botao * 1.2)
         )
+
         self.botao_sair = Botao(
             texto="SAIR", 
             centro=(
@@ -91,6 +112,20 @@ class Hud:
 
             superficie_ang = self.fonte.render(f"θ: {player.angulo:.2f}", False, "#ffffff")
             self.tela.blit(superficie_ang, (margem_x, 10 + linha_altura * 3))
+
+
+    def menuInicial(self):
+        #Fundo Escuro
+        self.tela.blit(self.fundo_escuro, (0,0))
+
+        #RANDOOM
+        superfice_titulo = self.fonte_titulo.render(f"RANDOOM", False, "#ffffff")
+        rect_titulo = superfice_titulo.get_rect()
+        rect_titulo.midbottom = (SCREEN_WIDTH // 2, self.posicao_titulo)
+        self.tela.blit(superfice_titulo, rect_titulo)
+
+        # BOTAO INICIAR
+        self.botao_iniciar.desenhar(tela=self.tela, posicao_mouse=pygame.mouse.get_pos())
 
     def gameOver(self, score):
         # GAME OVER

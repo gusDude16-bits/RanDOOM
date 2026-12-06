@@ -28,7 +28,7 @@ class Jogo:
         pygame.display.set_caption(TITLE)
         self.tela = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SCALED | pygame.FULLSCREEN)
         self.relogio = pygame.time.Clock()
-        self.estado = Estado.JOGANDO
+        self.estado = Estado.MENU
         self.rodando: bool = True
         self.debug_ativado: bool = False
 
@@ -64,9 +64,6 @@ class Jogo:
         self.hud = Hud(self.tela, self.ESCALA, self.mapa, self.entidades)
         self.armas: list[Arma] = []
 
-        fundo = pygame.image.load(CAMINHO_CEU).convert_alpha()
-        self.background = pygame.transform.scale(fundo, (SCREEN_WIDTH, SCREEN_HEIGHT))
-
         self.armas.append(Arma(20, 2, SPRITES_ARMA))
 
     def iniciaJogo(self):
@@ -82,6 +79,8 @@ class Jogo:
         self.hud = Hud(self.tela, self.ESCALA, self.mapa, self.entidades)
         self.armas.clear()
         self.armas.append(Arma(20, 2, SPRITES_ARMA))
+        self.ultimo_dano  = -self.cooldown_dano
+        self.ultimo_flash = -self.duracao_flash
         self.estado = Estado.JOGANDO
 
 
@@ -109,17 +108,21 @@ class Jogo:
             elif evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_ESCAPE:
                     self.rodando = False
-                if evento.key == pygame.K_g:
+                elif evento.key == pygame.K_g:
                     if self.debug_ativado is False:
                         self.debug_ativado = True
                     else:
                         self.debug_ativado = False
                         
             elif evento.type == pygame.MOUSEBUTTONDOWN:
-                if self.estado == Estado.GAMEOVER:
+                if self.estado == Estado.MENU:
+                    if self.hud.botao_iniciar.foi_clicado(evento):
+                        self.iniciaJogo()
+                        
+                elif self.estado == Estado.GAMEOVER:
                     if self.hud.botao_reiniciar.foi_clicado(evento):
                         self.iniciaJogo()
-                    if self.hud.botao_sair.foi_clicado(evento):
+                    elif self.hud.botao_sair.foi_clicado(evento):
                         self.rodando = False
 
     
@@ -254,7 +257,10 @@ class Jogo:
                            
         while self.rodando:
             self.checar_eventos()
-            if self.estado ==  Estado.JOGANDO:
+            if self.estado == Estado.MENU:
+                self.hud.menuInicial()
+                pygame.display.flip()
+            elif self.estado ==  Estado.JOGANDO:
                 self.atualizar()
                 self.renderizar()
             elif self.estado == Estado.GAMEOVER:
