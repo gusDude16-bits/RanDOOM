@@ -53,7 +53,10 @@ class Jogo:
         self.raycaster = Raycaster(self.tela, self.COLUNAS, self.paredes)
         self.hud = Hud(self.tela, self.ESCALA, self.mapa, self.entidades)
         self.armas: list[Arma] = []
-        
+
+        fundo = pygame.image.load(CAMINHO_CEU).convert_alpha()
+        self.background = pygame.transform.scale(fundo, (SCREEN_WIDTH, SCREEN_HEIGHT))
+
         self.armas.append(Arma(20, 2, SPRITES_ARMA))
             
     def checar_eventos(self) -> None:
@@ -139,6 +142,8 @@ class Jogo:
         """
         
         tempo_atual = pygame.time.get_ticks()
+        # self.tela.blit(self.background, (0,0))
+
         self.tela.fill("#09005e") # Teto
         
         pygame.draw.rect(

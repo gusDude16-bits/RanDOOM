@@ -30,9 +30,9 @@ class Jogador (Entity):
         dx = math.cos(self.angulo) * passo
         dy = math.sin(self.angulo) * passo
 
-        if not mapa.parede(self.x + dx, self.y):
+        if not self.colidiu(mapa, self.x + dx, self.y):
             self.x += dx
-        if not mapa.parede(self.x, self.y + dy):
+        if not self.colidiu(mapa, self.x, self.y + dy):
             self.y += dy
 
         # Velocidade e Amplitude alvo para a função de balanço de visão
@@ -48,3 +48,6 @@ class Jogador (Entity):
         # Efeito de movimento
         self.amplitude_balanco += (amplitude_alvo - self.amplitude_balanco) * 0.15
         self.velocidade_balanco += (velocidade_alvo - self.velocidade_balanco) * 0.15
+
+    def colidiu(self, mapa: Mapa, nx: float, ny: float) -> bool:
+        return any(mapa.parede(nx + ox, ny + oy) for ox in (-0.2, 0.2) for oy in (-0.2, 0.2))

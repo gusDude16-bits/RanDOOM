@@ -14,7 +14,7 @@ DEFAULT_SPEED: float = 0.2
 
 CAMINHO_PAREDE_LIMPA: Path = Path(__file__).parent / "assets" / "Parede_limpa.png"
 CAMINHO_PAREDE: Path = Path(__file__).parent / "assets" / "Parede.png"
-CAMINHO_CEU: Path = Path(__file__).parent / "assets" / "Sky.jpg"
+CAMINHO_CEU: Path = Path(__file__).parent / "assets" / "teto.png"
 CAMINHO_INIMIGO: Path = Path(__file__).parent / "assets" / "averiguando-possivel-resenha.png"
 SPRITES_ARMA: list[Path] = [
     Path(__file__).parent / "assets" / "pistola (1).png",
