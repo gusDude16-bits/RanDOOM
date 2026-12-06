@@ -26,7 +26,7 @@ class Jogo:
         pygame.init()
         
         pygame.display.set_caption(TITLE)
-        self.tela = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+        self.tela = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SCALED | pygame.FULLSCREEN)
         self.relogio = pygame.time.Clock()
         self.estado = Estado.JOGANDO
         self.rodando: bool = True
@@ -135,8 +135,8 @@ class Jogo:
         frente = teclas[pygame.K_UP] - teclas[pygame.K_DOWN]
         correndo = teclas[pygame.K_LCTRL] or teclas[pygame.K_RCTRL]
 
-        self.spawner.atualizar_inimigos(tempo_atual, self.player, self.mapa, self.entidades)
-        self.spawner.atualizar_medkits(tempo_atual, self.player, self.mapa, self.entidades)
+        # self.spawner.atualizar_inimigos(tempo_atual, self.player, self.mapa, self.entidades)
+        # self.spawner.atualizar_medkits(tempo_atual, self.player, self.mapa, self.entidades)
 
         self.player.movimentar(self.mapa, frente, giro, correndo)
 
