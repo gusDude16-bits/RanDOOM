@@ -12,7 +12,7 @@ from .config import (
     CAMINHO_INIMIGO,
     SPRITES_ARMA
 )
-from .entities import Jogador, Inimigo
+from .entities import Jogador, Inimigo, Spawner
 from .scenes import Mapa, Raycaster
 from .ui import Hud, Arma
 
@@ -59,6 +59,7 @@ class Jogo:
         self.player = Jogador(10.5, 15.5, 0.0, 100)
         self.mapa = Mapa()
         self.entidades = []
+        self.spawner = Spawner(pygame.time.get_ticks())
         self.raycaster = Raycaster(self.tela, self.COLUNAS, self.paredes)
         self.hud = Hud(self.tela, self.ESCALA, self.mapa, self.entidades)
         self.armas: list[Arma] = []
@@ -76,6 +77,7 @@ class Jogo:
         self.player = Jogador(10.5, 15.5, 0.0, 100)
         self.mapa = Mapa()
         self.entidades.clear()
+        self.spawner = Spawner(pygame.time.get_ticks())
         self.raycaster = Raycaster(self.tela, self.COLUNAS, self.paredes)
         self.hud = Hud(self.tela, self.ESCALA, self.mapa, self.entidades)
         self.armas.clear()
@@ -119,9 +121,6 @@ class Jogo:
                         self.iniciaJogo()
                     if self.hud.botao_sair.foi_clicado(evento):
                         self.rodando = False
-            
-            # if self.player.isDead():
-            #     self.rodando = False
 
     
     def atualizar(self) -> None:
@@ -136,18 +135,7 @@ class Jogo:
         frente = teclas[pygame.K_UP] - teclas[pygame.K_DOWN]
         correndo = teclas[pygame.K_LCTRL] or teclas[pygame.K_RCTRL]
 
-        if teclas[pygame.K_i]:
-            temp = Inimigo(
-                random.randint(1, 6),
-                random.randint(1, 6),
-                0.0, 
-                100, 
-                10,
-                CAMINHO_INIMIGO,
-                0.3
-            )
-
-            self.entidades.append(temp)
+        self.spawner.atualizar(tempo_atual, self.player, self.mapa, self.entidades)
 
         self.player.movimentar(self.mapa, frente, giro, correndo)
 
