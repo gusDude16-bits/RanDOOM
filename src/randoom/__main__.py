@@ -26,7 +26,7 @@ class Jogo:
         pygame.init()
         
         pygame.display.set_caption(TITLE)
-        self.tela = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+        self.tela = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SCALED | pygame.FULLSCREEN)
         self.relogio = pygame.time.Clock()
         self.estado = Estado.MENU
         self.rodando: bool = True
