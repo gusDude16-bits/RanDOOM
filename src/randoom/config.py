@@ -53,4 +53,4 @@ SONS: dict[str, tuple[str, float]] = {
 }
 
 MUSICA_MENU: str = "menu.mp3"
-MUSICA_JOGO: str = "jogo.ogg"
+MUSICA_JOGO: str = "jogo.mp3"
