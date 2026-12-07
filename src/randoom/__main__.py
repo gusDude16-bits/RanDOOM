@@ -56,7 +56,8 @@ class Jogo:
         self.LARGURA = SCREEN_WIDTH // self.COLUNAS
         self.paredes = [CAMINHO_PAREDE, CAMINHO_PAREDE_LIMPA]
 
-        self.player = Jogador(10.5, 15.5, 0.0, 100)
+        self.vida_max = 100
+        self.player = Jogador(10.5, 15.5, 0.0, self.vida_max)
         self.mapa = Mapa()
         self.entidades = []
         self.spawner = Spawner(pygame.time.get_ticks())
@@ -138,8 +139,8 @@ class Jogo:
         frente = teclas[pygame.K_UP] - teclas[pygame.K_DOWN]
         correndo = teclas[pygame.K_LCTRL] or teclas[pygame.K_RCTRL]
 
-        # self.spawner.atualizar_inimigos(tempo_atual, self.player, self.mapa, self.entidades)
-        # self.spawner.atualizar_medkits(tempo_atual, self.player, self.mapa, self.entidades)
+        self.spawner.atualizar_inimigos(tempo_atual, self.player, self.mapa, self.entidades)
+        self.spawner.atualizar_medkits(tempo_atual, self.player, self.mapa, self.entidades)
 
         self.player.movimentar(self.mapa, frente, giro, correndo)
 
@@ -215,6 +216,10 @@ class Jogo:
         
 
     def renderizaHud(self, tempo_atual):
+        self.hud.indicarScore(self.score)
+        self.hud.barraHp(self.player.hp, self.vida_max)
+        self.hud.desenharHud(self.relogio, self.debug_ativado, self.player)
+        
         tempo_decorrido = tempo_atual - self.ultimo_flash
                 
         if tempo_decorrido < self.duracao_flash:
@@ -235,8 +240,7 @@ class Jogo:
             if self.debug_ativado:
                 self.raycaster.desenhar_raios_debug(self.player, self.ESCALA, self.hud.minimapa)
 
-        self.hud.indicarScore(self.score)
-        self.hud.desenharHud(self.relogio, self.debug_ativado, self.player)
+        
         
 
     def renderizar(self):

@@ -29,7 +29,7 @@ class Hud:
         self.fundo_escuro.set_alpha(255)
         self.fundo_escuro.fill("black")
 
-        self.posicao_titulo = int(SCREEN_HEIGHT * 0.2)
+        self.posicao_titulo = int(SCREEN_HEIGHT * 0.3)
         self.posicao_gameOver = int(SCREEN_HEIGHT * 0.3)
         self.espaco_entre = int(SCREEN_HEIGHT * 0.06)
 
@@ -95,6 +95,32 @@ class Hud:
         indicador.fill("red")
         
         self.tela.blit(indicador, (0,0))
+
+    def barraHp(self, vida: float, vida_maxima: float = 100):
+        margem_x = int(SCREEN_WIDTH * 0.015)
+        margem_y = int(SCREEN_HEIGHT * 0.015)
+        largura = int(SCREEN_WIDTH * 0.25)
+        altura = int(self.fonte.get_height() * 1.2)
+        espessura_borda = max(2, int(SCREEN_HEIGHT * 0.004))
+
+        x = margem_x
+        y = SCREEN_HEIGHT - altura - margem_y
+        proporcao = max(0, min(vida / vida_maxima, 1))
+
+        # cor muda conforme a vida: verde, amarelo, vermelho
+        if proporcao > 0.5:
+            cor = "#2ecc40"
+        elif proporcao > 0.25:
+            cor = "#ffdc00"
+        else:
+            cor = "#ff4136"
+
+        pygame.draw.rect(self.tela, "#3a0000", (x, y, largura, altura))               # fundo
+        pygame.draw.rect(self.tela, cor, (x, y, int(largura * proporcao), altura))    # vida atual
+        pygame.draw.rect(self.tela, "#ffffff", (x, y, largura, altura), espessura_borda)  # borda
+
+        texto = self.fonte.render(f"{max(0, int(vida))}", False, "#ffffff")
+        self.tela.blit(texto, texto.get_rect(center=(x + largura // 2, y + altura // 2)))
 
     def desenharHud(self, fps: pygame.time.Clock, debug_ativado: bool, player: Jogador) -> None:
         margem_x = int(SCREEN_WIDTH * 0.01)
