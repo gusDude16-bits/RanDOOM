@@ -4,6 +4,7 @@ from .config import *
 from .entities import Jogador, Inimigo, Medkit, Spawner, Sprite
 from .scenes import Mapa, Raycaster
 from .ui import Hud, Arma
+from .sound import Audio
 
 class Jogo:
     """
@@ -39,6 +40,11 @@ class Jogo:
         # Score do jogo
         self.score = 0
 
+        # Controle de áudio
+        self.audio = Audio()
+        self.proximo_ronco = 0
+        self.audio.musica(MUSICA_MENU)
+
         #fundo da tela de game over
         self.morto = False
         self.gameOver_background = None
@@ -68,6 +74,7 @@ class Jogo:
             Sprite(39.5, 4.2, 0.0, SPRITE_BOX, escala=0.3, no_chao=True, atravessavel=True),
             Sprite(48.5, 3.5, 0.0, SPRITE_ARMARIO_F, no_chao=True),
             Sprite(48.5, 5.5, 0.0, SPRITE_ARMARIO_A, no_chao=True),
+            Sprite(48.75, 5.5, 0.0, SPRITE_RESENHA, escala=0.3, no_chao=True),
 
             # --- BAIA OESTE (Sala de Máquinas) ---
             Sprite(5.5, 12.5, 0.0, SPRITE_MAQUINA_1, no_chao=True),
@@ -112,10 +119,11 @@ class Jogo:
         self.numeros_dano: list[dict] = []
         self.armas.clear()
         self.armas.append(Arma(20, 2, SPRITES_ARMA))
+        self.proximo_ronco = 0
+        self.audio.musica(MUSICA_JOGO)
         self.ultimo_dano  = -self.cooldown_dano
         self.ultimo_flash = -self.duracao_flash
         self.estado = Estado.JOGANDO
-
 
     def iniciaGameOver(self, tempo_atual):
         self.renderizaMundo(tempo_atual)
@@ -125,6 +133,8 @@ class Jogo:
         escurecer.set_alpha(200)
         escurecer.fill("black")
         self.gameOver_background.blit(escurecer, (0,0))
+        self.audio.parar_musica()
+        self.audio.tocar("gameover")
 
         self.estado = Estado.GAMEOVER
             
@@ -157,7 +167,6 @@ class Jogo:
                         self.iniciaJogo()
                     elif self.hud.botao_sair.foi_clicado(evento):
                         self.rodando = False
-
     
     def atualizar(self) -> None:
         """
@@ -182,6 +191,7 @@ class Jogo:
         if teclas[pygame.K_SPACE] and tempo_atual - arma.ultimo_tiro >= arma.vel:
             arma.atirando = True
             arma.ultimo_tiro = tempo_atual
+            self.audio.tocar("tiro")
         
         for entidade in self.entidades:
             if isinstance(entidade, Inimigo):
@@ -191,11 +201,16 @@ class Jogo:
                     self.ultimo_dano = tempo_atual
                     self.player.hp -= entidade.dano
                     self.ultimo_flash = tempo_atual
+                    self.audio.tocar("dano_jogador")
                     if self.player.isDead():
                         self.morto = True
 
             if isinstance(entidade, Medkit):
+                ja_coletado = entidade.coletado
                 entidade.curar(self.player)
+
+                if entidade.coletado and not ja_coletado:
+                    self.audio.tocar("medkit")
 
         if self.morto:
             self.iniciaGameOver(tempo_atual)
@@ -225,8 +240,16 @@ class Jogo:
                     novas.append(e) 
                 else:
                     self.score += e.score # Se, da lista, n for removido um inimigo, da merda, vê dps
+                    self.audio.tocar_em("inimigo_morre", e.x, e.y, self.player)
             elif isinstance(e, Medkit) and not e.coletado:
                 novas.append(e)
+
+        if tempo_atual >= self.proximo_ronco:
+            vivos = [e for e in self.entidades if isinstance(e, Inimigo)]
+            if vivos:
+                mais_perto = min(vivos, key=lambda e: e.sprite.distancia(self.player))
+                self.audio.tocar_em("inimigo_ronco", mais_perto.x, mais_perto.y, self.player)
+            self.proximo_ronco = tempo_atual + random.randint(2500, 6000)
 
         self.entidades.clear()
         self.entidades.extend(novas)
@@ -277,7 +300,6 @@ class Jogo:
         self.desenharNumerosDano(tempo_atual)
         self.armas[0].animacao_tiro(self.tela, tempo_atual, self.player)
         
-
     def renderizaHud(self, tempo_atual):
         self.hud.indicarScore(self.score)
         self.hud.barraHp(self.player.hp, self.vida_max)
@@ -303,9 +325,6 @@ class Jogo:
             if self.debug_ativado:
                 self.raycaster.desenhar_raios_debug(self.player, self.ESCALA, self.hud.minimapa)
 
-        
-        
-
     def renderizar(self):
         """
             Renderiza o jogo com base no estado atual.
@@ -315,7 +334,6 @@ class Jogo:
         self.renderizaMundo(tempo_atual)
         self.renderizaHud(tempo_atual)
         pygame.display.flip()
-
 
     def executar(self) -> None:
         """

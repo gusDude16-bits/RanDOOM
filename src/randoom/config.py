@@ -29,6 +29,7 @@ SPRITE_BOX: Path = Path(__file__).parent / "assets" / "box.png"
 SPRITE_ESTANTE: Path = Path(__file__).parent / "assets" / "estante.png"
 SPRITE_ARMARIO_A: Path = Path(__file__).parent / "assets" / "armario_aberto.png"
 SPRITE_ARMARIO_F: Path = Path(__file__).parent / "assets" / "armario_fechado.png"
+SPRITE_RESENHA: Path = Path(__file__).parent / "assets" / "averiguando-possivel-resenha.png"
 CORPO_FEMININO: Path = Path(__file__).parent / "assets" / "corpo_feminino.png"
 SPRITES_ARMA: list[Path] = [
     Path(__file__).parent / "assets" / "pistola (1).png",
@@ -40,3 +41,16 @@ SPRITES_ARMA: list[Path] = [
 ]
 ALTURA_ARMA = 300
 LARGURA_ARMA = 400
+
+PASTA_SONS: Path = Path(__file__).parent / "assets" / "sons"
+SONS: dict[str, tuple[str, float]] = {
+    "tiro" : ("tiro.wav", 0.6),
+    "inimigo_ronco" : ("inimigo_ronco.wav", 0.8),
+    "inimigo_morre" : ("inimigo_morre.wav", 0.8),
+    "dano_jogador" : ("dano_jogador.wav", 0.9),
+    "medkit" : ("medkit.wav", 0.7),
+    "game_over" : ("game_over.wav", 0.8)
+}
+
+MUSICA_MENU: str = "menu.mp3"
+MUSICA_JOGO: str = "jogo.ogg"
