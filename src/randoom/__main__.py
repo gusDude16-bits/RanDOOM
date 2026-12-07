@@ -120,6 +120,7 @@ class Jogo:
         self.armas.clear()
         self.armas.append(Arma(20, 2, SPRITES_ARMA))
         self.proximo_ronco = 0
+        self.audio.parar_musica()
         self.audio.musica(MUSICA_JOGO)
         self.ultimo_dano  = -self.cooldown_dano
         self.ultimo_flash = -self.duracao_flash
