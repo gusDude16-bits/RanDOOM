@@ -29,7 +29,7 @@ class Hud:
         self.fundo_escuro.set_alpha(255)
         self.fundo_escuro.fill("black")
 
-        self.posicao_titulo = int(SCREEN_HEIGHT * 0.2)
+        self.posicao_titulo = int(SCREEN_HEIGHT * 0.3)
         self.posicao_gameOver = int(SCREEN_HEIGHT * 0.3)
         self.espaco_entre = int(SCREEN_HEIGHT * 0.06)
 

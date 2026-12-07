@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 class Medkit (Entity):
     def __init__(self, x: float, y: float, angulo: float, cura: int, imagem: Path = SPRITE_MEDKIT):
         super().__init__(x, y, angulo)
-        self.sprite = Sprite(x, y, angulo, imagem)
+        self.sprite = Sprite(x, y, angulo, imagem, escala=0.3, no_chao=True)
         self.cura = cura
         self.coletado = False
 

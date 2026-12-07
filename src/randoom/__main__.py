@@ -1,18 +1,7 @@
 import pygame
 import random
-from .config import (
-    Estado,
-    SCREEN_WIDTH, 
-    SCREEN_HEIGHT, 
-    FPS, 
-    TITLE, 
-    CAMINHO_PAREDE_LIMPA, 
-    CAMINHO_PAREDE, 
-    CAMINHO_CEU,
-    CAMINHO_INIMIGO,
-    SPRITES_ARMA
-)
-from .entities import Jogador, Inimigo, Medkit, Spawner
+from .config import *
+from .entities import Jogador, Inimigo, Medkit, Spawner, Sprite
 from .scenes import Mapa, Raycaster
 from .ui import Hud, Arma
 
@@ -40,6 +29,9 @@ class Jogo:
         self.duracao_flash = 400 # ms
         self.ultimo_flash = -self.duracao_flash
         
+        # Indicador de dano no inimigo
+        self.duracao_numero = 800 # ms
+        
         # Screen Shake
         self.duracao_shake = 300 # ms
         self.intensidade_shake = 8 # px
@@ -62,8 +54,47 @@ class Jogo:
         self.spawner = Spawner(pygame.time.get_ticks())
         self.raycaster = Raycaster(self.tela, self.COLUNAS, self.paredes)
         self.hud = Hud(self.tela, self.ESCALA, self.mapa, self.entidades)
-        self.armas: list[Arma] = []
+        self.numeros_dano: list[dict] = []
+        
+        self.decoracoes: list[Sprite] = [
+            # --- SALA NOROESTE (Arquivo / Biblioteca) ---
+            Sprite(11.5, 3.5, 0.0, SPRITE_ESTANTE, no_chao=True),
+            Sprite(14.5, 3.5, 0.0, SPRITE_ESTANTE, no_chao=True),
+            Sprite(21.5, 5.5, 0.0, SPRITE_ARMARIO_F, no_chao=True),
 
+            # --- SALA NORDESTE (Depósito de Suprimentos) ---
+            Sprite(38.5, 3.5, 0.0, SPRITE_BOX, escala=0.3, no_chao=True, atravessavel=True),
+            Sprite(39.5, 4.2, 0.0, SPRITE_BOX, escala=0.3, no_chao=True, atravessavel=True),
+            Sprite(48.5, 3.5, 0.0, SPRITE_ARMARIO_F, no_chao=True),
+            Sprite(48.5, 5.5, 0.0, SPRITE_ARMARIO_A, no_chao=True),
+
+            # --- BAIA OESTE (Sala de Máquinas) ---
+            Sprite(5.5, 12.5, 0.0, SPRITE_MAQUINA_1, no_chao=True),
+            Sprite(5.5, 15.5, 0.0, SPRITE_MAQUINA_2, no_chao=True),
+            Sprite(8.5, 16.5, 0.0, SPRITE_BOX, escala=0.3, no_chao=True, atravessavel=True),
+
+            # --- BAIA LESTE (Laboratório / Servidores) ---
+            Sprite(54.5, 12.5, 0.0, SPRITE_MAQUINA_1, no_chao=True),
+            Sprite(54.5, 15.5, 0.0, SPRITE_MAQUINA_2, no_chao=True),
+            Sprite(51.5, 11.5, 0.0, SPRITE_ESTANTE, no_chao=True),
+
+            # --- ÁREA CENTRAL (Ponto de Interesse) ---
+            Sprite(26.5, 14.5, 0.0, CORPO_FEMININO, escala=0.25, no_chao=True, atravessavel=True),
+            Sprite(33.5, 13.5, 0.0, SPRITE_BOX, escala=0.3, no_chao=True, atravessavel=True),
+
+            # --- SALA SUDOESTE (Vestiário / Armários) ---
+            Sprite(11.5, 24.5, 0.0, SPRITE_ARMARIO_F, no_chao=True),
+            Sprite(13.5, 24.5, 0.0, SPRITE_ARMARIO_A, no_chao=True),
+            Sprite(21.5, 22.5, 0.0, SPRITE_ESTANTE, no_chao=True),
+
+            # --- SALA SUDESTE (Almoxarifado) ---
+            Sprite(48.5, 24.5, 0.0, SPRITE_BOX, escala=0.3, no_chao=True, atravessavel=True),
+            Sprite(47.2, 24.5, 0.0, SPRITE_BOX, escala=0.3, no_chao=True, atravessavel=True),
+            Sprite(38.5, 22.5, 0.0, SPRITE_ARMARIO_A, no_chao=True),
+
+        ]
+        
+        self.armas: list[Arma] = []
         self.armas.append(Arma(20, 2, SPRITES_ARMA))
 
     def iniciaJogo(self):
@@ -77,6 +108,7 @@ class Jogo:
         self.spawner = Spawner(pygame.time.get_ticks())
         self.raycaster = Raycaster(self.tela, self.COLUNAS, self.paredes)
         self.hud = Hud(self.tela, self.ESCALA, self.mapa, self.entidades)
+        self.numeros_dano: list[dict] = []
         self.armas.clear()
         self.armas.append(Arma(20, 2, SPRITES_ARMA))
         self.ultimo_dano  = -self.cooldown_dano
@@ -138,10 +170,10 @@ class Jogo:
         frente = teclas[pygame.K_UP] - teclas[pygame.K_DOWN]
         correndo = teclas[pygame.K_LCTRL] or teclas[pygame.K_RCTRL]
 
-        # self.spawner.atualizar_inimigos(tempo_atual, self.player, self.mapa, self.entidades)
-        # self.spawner.atualizar_medkits(tempo_atual, self.player, self.mapa, self.entidades)
+        self.spawner.atualizar_inimigos(tempo_atual, self.player, self.mapa, self.entidades)
+        self.spawner.atualizar_medkits(tempo_atual, self.player, self.mapa, self.entidades)
 
-        self.player.movimentar(self.mapa, frente, giro, correndo)
+        self.player.movimentar(self.mapa, frente, giro, correndo, self.decoracoes)
 
         arma = self.armas[0]
         arma.atirando = False
@@ -176,7 +208,14 @@ class Jogo:
 
             if no_alcance:
                 alvo = min(no_alcance, key = lambda e: e.sprite.distancia(self.player))
-                alvo.hp -= self.armas[0].dano
+                multi = random.choices([1, 3], weights=(95, 5), k=1)[0]
+                dano = (self.armas[0].dano + random.randint(-3, 3)) * multi
+                alvo.hp -= dano
+                self.numeros_dano.append({
+                    "x": alvo.x, "y": alvo.y, "valor": dano,
+                    "nasceu": tempo_atual, "dx": random.randint(-25, 25),
+                    "critico" : True if multi == 3 else False
+                })
 
         novas = []
         for e in self.entidades:
@@ -191,9 +230,28 @@ class Jogo:
         self.entidades.clear()
         self.entidades.extend(novas)
 
+    def desenharNumerosDano(self, tempo_atual: int) -> None:
+        restantes = []
+        for num in self.numeros_dano:
+            idade = tempo_atual - num["nasceu"]
+            if idade >= self.duracao_numero:
+                continue
+            restantes.append(num)
+
+            z = 1.0 + 0.5 * idade / self.duracao_numero          # sobe devagar
+            pos = self.raycaster.projetar(num["x"], num["y"], z, self.player)
+            if pos is None:
+                continue
+
+            texto = self.hud.fonte.render(str(num["valor"]), False, "#16ff2a" if num["critico"] else "#ff4d4d" )
+            texto.set_alpha(255 - int(255 * idade / self.duracao_numero))   # some aos poucos
+            self.tela.blit(texto, texto.get_rect(center=(pos[0] + num["dx"], pos[1])))
+
+        self.numeros_dano = restantes
+    
     def renderizaMundo(self, tempo_atual):
         self.tela.fill("#09005e") # Teto
-                
+       
         pygame.draw.rect(
             self.tela, 
             "#464646", 
@@ -202,15 +260,20 @@ class Jogo:
 
         self.raycaster.raycasting(self.player, self.mapa)
 
-        self.entidades.sort(key= lambda e: e.sprite.distancia(self.player), reverse=True)
-        for entidade in self.entidades:
-            if isinstance(entidade, Inimigo):
-                if not entidade.isDead():
-                    self.raycaster.desenhar_sprite(entidade.sprite, self.player)
+        sprites = list(self.decoracoes)
 
-            if isinstance(entidade, Medkit) and not entidade.coletado:
-                self.raycaster.desenhar_sprite(entidade.sprite, self.player, escala=0.3, no_chao=True)
+        for e in self.entidades:
+            if isinstance(e, Inimigo) and not e.isDead():
+                sprites.append(e.sprite)
+            if isinstance(e, Medkit) and not e.coletado:
+                sprites.append(e.sprite)
 
+        sprites.sort(key = lambda s: s.distancia(self.player), reverse=True)
+
+        for sprite in sprites:
+            self.raycaster.desenhar_sprite(sprite, self.player)
+
+        self.desenharNumerosDano(tempo_atual)
         self.armas[0].animacao_tiro(self.tela, tempo_atual, self.player)
         
 

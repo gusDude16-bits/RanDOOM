@@ -57,7 +57,7 @@ class Raycaster:
             distancia_raio = distancia_real * math.cos(angulo_raio - player.angulo)
             self.zBuffer[i] = distancia_raio 
             
-            luz = max(30, 230 - distancia_raio * 22)
+            luz = self.calcular_luz(distancia_raio)
             
             # Ponto onde o raio bateu
             px = player.x + distancia_real * math.cos(angulo_raio)
@@ -101,8 +101,10 @@ class Raycaster:
                 (px * escala + minimapa.ox, py * escala + minimapa.oy)
             )
 
+    def calcular_luz(self, distancia: float, minima: int = 50) -> float:
+        return max(minima, 230 - distancia * 11)
 
-    def desenhar_sprite(self, sprite: Sprite, player: Jogador, escala: float = 1.0, no_chao: bool = False) -> None:
+    def desenhar_sprite(self, sprite: Sprite, player: Jogador) -> None:
         """
             Desenha os sprites presentes na tela conforme as distâncias do jogador ao
             sprite e do jogador a parede guardadas no zBuffer do Raycaster.
@@ -123,7 +125,7 @@ class Raycaster:
         altura_parede = self.altura_tela / distancia_raio_sprite
 
         # Dimensões do sprite
-        altura_sprite = min(self.altura_tela, self.altura_tela / distancia_raio_sprite) * escala
+        altura_sprite = min(self.altura_tela, self.altura_tela / distancia_raio_sprite) * sprite.escala
         proporcao = sprite.imagem.get_width() / sprite.imagem.get_height()
         largura_sprite = altura_sprite * proporcao
 
@@ -133,12 +135,15 @@ class Raycaster:
         esquerda = centro_px - largura_sprite / 2
         direita = centro_px + largura_sprite / 2
 
-        if no_chao:
+        if sprite.no_chao:
             y_top = self.altura_tela / 2 + altura_parede / 2 - altura_sprite
         else:
             y_top = self.altura_tela / 2 - altura_sprite / 2
 
         imagem = pygame.transform.scale(sprite.imagem, (int(largura_sprite), int(altura_sprite)))
+        luz = int(self.calcular_luz(distancia_raio_sprite, minima=70))
+        imagem.fill((luz, luz, luz), special_flags=pygame.BLEND_RGB_MULT)
+
         for i in range(int(max(esquerda / self.largura_coluna, 0)), int(min(direita / self.largura_coluna, self.colunas))):
             if self.zBuffer[i] > distancia_raio_sprite:
                 posicao_na_tela = (
@@ -154,3 +159,37 @@ class Raycaster:
                 )
 
                 self.tela.blit(imagem, posicao_na_tela, faixa_do_sprite)
+
+    def projetar(self, x: float, y: float, z: float, player: Jogador) -> tuple[float, float] | None:
+        """
+            Transforma um ponto do mundo (x, y) em um pixel da tela.
+
+            Args:
+                x (float) : Posição X do ponto no mapa.
+                y (float) : Posição Y do ponto no mapa.
+                z (float) : Altura do ponto, onde 0 é o chão e 1 é o topo da parede.
+                player (Jogador) : Jogador Principal
+
+            Returns:
+                tuple[float, float] | None : A posição (x, y) na tela, ou None se o ponto
+                estiver fora do campo de visão ou escondido atrás de uma parede.
+        """
+        dx, dy = x - player.x, y - player.y
+        angulo_rel = math.atan2(dy, dx) - player.angulo
+        angulo_rel = (angulo_rel + math.pi) % (2 * math.pi) - math.pi
+        
+        if not (-math.pi / 2 < angulo_rel < math.pi / 2):
+            return None
+        
+        dist = math.hypot(dx, dy) * math.cos(angulo_rel)
+        if dist < 0.1:
+            return None
+        
+        coluna = (angulo_rel + player.FOV / 2) * self.colunas / player.FOV
+        if not (0 <= coluna < self.colunas):
+            return None
+        
+        if self.zBuffer[int(coluna)] < dist:
+            return None
+        
+        return coluna * self.largura_coluna, self.altura_tela / 2 + (0.5 - z) * self.altura_tela / dist
